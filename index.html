@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Station Rotation Planner - Hybrid Mode</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/htm@3.1.1/dist/htm.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    window.onerror=function(m){var r=document.getElementById('root');if(r&&!r.dataset.e){r.dataset.e='1';r.innerHTML='<div style="padding:40px;text-align:center;font-family:sans-serif"><h2 style="color:#c00">Gagal Memuat</h2><p style="color:#666">Pastikan koneksi internet aktif, lalu refresh.</p><pre style="text-align:left;background:#fee;padding:12px;border-radius:8px;margin-top:16px;font-size:12px;overflow:auto;max-height:200px">'+m+'</pre></div>'}};
+    </script>
+    <style>
+        @keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+        .animate-fade-in-up{animation:fadeInUp .5s ease-out}
+        @media print{body{background:#fff}header,button,.no-print,footer{display:none!important}.shadow-xl,.shadow-lg,.shadow-md,.shadow-sm{box-shadow:none!important}.min-h-screen{min-height:auto}.p-8{padding:0}.max-w-4xl{max-width:100%;border:none}.page-break-inside-avoid{break-inside:avoid}}
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+    <div id="root"></div>
+    <script>
+    if(typeof htm==='undefined'){document.getElementById('root').innerHTML='<div style="padding:40px;text-align:center;color:#c00;font-family:sans-serif"><h2>Library gagal dimuat</h2><p>Silakan refresh halaman.</p></div>';}else{
+    var html=htm.bind(React.createElement);
+    var useState=React.useState,useEffect=React.useEffect;
+
+    class ErrorBoundary extends React.Component{constructor(p){super(p);this.state={hasError:false,error:null}}static getDerivedStateFromError(e){return{hasError:true,error:e}}render(){if(this.state.hasError)return html`<div style="padding:40px;text-align:center"><h2 style="color:#c00">Terjadi Error</h2><pre style="text-align:left;background:#fee;padding:16px;border-radius:8px;margin:16px auto;max-width:600px;font-size:12px;overflow:auto;max-height:300px">${this.state.error.message+'\n\n'+(this.state.error.stack||'')}</pre><button onClick=${()=>this.setState({hasError:false,error:null})} style="padding:8px 24px;background:#4f46e5;color:#fff;border:none;border-radius:8px;cursor:pointer">Coba Lagi</button></div>`;return this.props.children}}
+
+    /* ========== ICONS ========== */
+    var IB=function(p){return html`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className=${p.className||''}>${p.children}</svg>`};
+    var LayoutDashboard=function(p){return html`<${IB} className=${p.className}><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></${IB}>`};
+    var Sparkles=function(p){return html`<${IB} className=${p.className}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 17v4"/><path d="M3 5h4"/></${IB}>`};
+    var UsersIcon=function(p){return html`<${IB} className=${p.className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></${IB}>`};
+    var Clock=function(p){return html`<${IB} className=${p.className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></${IB}>`};
+    var Monitor=function(p){return html`<${IB} className=${p.className}><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></${IB}>`};
+    var PenTool=function(p){return html`<${IB} className=${p.className}><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></${IB}>`};
+    var BookOpen=function(p){return html`<${IB} className=${p.className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></${IB}>`};
+    var PrinterIcon=function(p){return html`<${IB} className=${p.className}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></${IB}>`};
+    var RotateCcw=function(p){return html`<${IB} className=${p.className}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></${IB}>`};
+    var CheckCircle=function(p){return html`<${IB} className=${p.className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></${IB}>`};
+    var Lightbulb=function(p){return html`<${IB} className=${p.className}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></${IB}>`};
+    var ArrowRight=function(p){return html`<${IB} className=${p.className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></${IB}>`};
+    var ClipboardList=function(p){return html`<${IB} className=${p.className}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></${IB}>`};
+    var AlertTriangle=function(p){return html`<${IB} className=${p.className}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></${IB}>`};
+    var Wand2=function(p){return html`<${IB} className=${p.className}><path d="m19 2 2 2-2 2-2-2Z"/><path d="m5 17 2 2-2 2-2-2Z"/><path d="M21 7 7 21"/><path d="m7 7 14 14"/></${IB}>`};
+    var Settings=function(p){return html`<${IB} className=${p.className}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></${IB}>`};
+    var XIcon=function(p){return html`<${IB} className=${p.className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></${IB}>`};
+    var Key=function(p){return html`<${IB} className=${p.className}><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></${IB}>`};
+    var CircleHelp=function(p){return html`<${IB} className=${p.className}><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></${IB}>`};
+    var ExternalLink=function(p){return html`<${IB} className=${p.className}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></${IB}>`};
+    var TVIcon=function(p){return html`<${IB} className=${p.className}><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></${IB}>`};
+    var CopyIcon=function(p){return html`<${IB} className=${p.className}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></${IB}>`};
+    var MagicIcon=Wand2;
+    var sColors=["border-l-blue-500 bg-blue-50/50","border-l-green-500 bg-green-50/50","border-l-orange-500 bg-orange-50/50","border-l-cyan-500 bg-cyan-50/50"];
+    var sBadges=["bg-blue-100 text-blue-800","bg-green-100 text-green-800","bg-orange-100 text-orange-800","bg-cyan-100 text-cyan-800"];
+
+    /* ========== HELPERS ========== */
+    function calcGroups(total,numSt){
+        if(total<=0)return{numGroups:0,perGroup:0,dist:[]};
+        var minG=Math.max(1,Math.ceil(total/7));
+        var maxG=Math.min(total,Math.floor(total/5));
+        if(maxG<minG)maxG=minG;
+        var best=minG,bestS=-999;
+        for(var g=minG;g<=maxG;g++){
+            var pg=Math.ceil(total/g);var s=0;
+            if(pg>=5&&pg<=7)s+=10;else s-=20;
+            s-=Math.abs(pg-6);
+            if(g===numSt)s+=5;else if(g<numSt)s-=3;else s-=(g-numSt);
+            if(s>bestS){bestS=s;best=g;}
+        }
+        var base=Math.floor(total/best),rem=total%best,dist=[];
+        for(var i=0;i<best;i++)dist.push(base+(i<rem?1:0));
+        return{numGroups:best,perGroup:Math.ceil(total/best),dist:dist};
+    }
+
+    function getCopies(numG,numS){
+        var c=[];for(var s=0;s<numS;s++){var n=0;for(var g=0;g<numG;g++)if(g%numS===s)n++;c.push(n);}return c;
+    }
+
+    /* ========== APP ========== */
+    function App(){
+        var _s=useState(1),step=_s[0],setStep=_s[1];
+        var _l=useState(false),loading=_l[0],setLoading=_l[1];
+        var _lt=useState(""),loadingText=_lt[0],setLoadingText=_lt[1];
+        var _ae=useState(false),aiError=_ae[0],setAiError=_ae[1];
+        var _ak=useState(function(){try{return localStorage.getItem('gemini_api_key')||'';}catch(e){return'';}}),userApiKey=_ak[0],setUserApiKey=_ak[1];
+        var _ss=useState(false),showSettings=_ss[0],setShowSettings=_ss[1];
+        var _sh=useState(false),showHelp=_sh[0],setShowHelp=_sh[1];
+        var _sw=useState(true),showWelcome=_sw[0],setShowWelcome=_sw[1];
+        var _pid=useState(false),usePID=_pid[0],setUsePID=_pid[1];
+        var _fd=useState({kelas:'',jumlahSiswa:'',fase:'Fase A (Kelas 1-2 SD)',tp:'',durasi:90}),formData=_fd[0],setFormData=_fd[1];
+        var _pl=useState(null),plan=_pl[0],setPlan=_pl[1];
+        var _ib=useState(null),iceBreaker=_ib[0],setIceBreaker=_ib[1];
+        var _lib=useState(false),loadingIceBreaker=_lib[0],setLoadingIceBreaker=_lib[1];
+
+        var resetForm=function(){setStep(1);setPlan(null);setIceBreaker(null);setAiError(false);setLoading(false);};
+        useEffect(function(){try{localStorage.setItem('gemini_api_key',userApiKey);}catch(e){}},[userApiKey]);
+
+        var phases=["Fase A (Kelas 1-2 SD)","Fase B (Kelas 3-4 SD)","Fase C (Kelas 5-6 SD)","Fase D (SMP Kelas 7-9)","Fase E (SMA Kelas 10)","Fase F (SMA Kelas 11-12)"];
+
+        var handleInputChange=function(e){var n=e.target.name,v=e.target.value;setFormData(function(p){var u={};for(var k in p)u[k]=p[k];u[n]=v;return u;});};
+
+        var callGemini=async function(prompt){
+            if(!userApiKey)throw new Error("No API Key");
+            var res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key='+userApiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+            if(!res.ok)throw new Error("API Error: "+res.status);
+            var data=await res.json();
+            return(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text)||"";
+        };
+
+        var getIconByName=function(n){
+            if(n==='Monitor')return html`<${Monitor} className="w-5 h-5 text-blue-600" />`;
+            if(n==='Users')return html`<${UsersIcon} className="w-5 h-5 text-green-600" />`;
+            if(n==='PenTool')return html`<${PenTool} className="w-5 h-5 text-orange-600" />`;
+            if(n==='TV')return html`<${TVIcon} className="w-5 h-5 text-cyan-600" />`;
+            return html`<${CheckCircle} className="w-5 h-5 text-gray-600" />`;
+        };
+
+        var createLocalPlan=function(data,config,pid){
+            var sd=data.fase.indexOf("Fase A")>=0||data.fase.indexOf("Fase B")>=0;
+            var sdSmp=data.fase.indexOf("Fase C")>=0||data.fase.indexOf("Fase D")>=0;
+            var cl={};
+            if(sd){
+                cl={s1:'Melihat video/gambar interaktif tentang "'+data.tp+'" di Laptop/PC. (Visual)',s1n:'Menghitung/Mengelompokkan objek yang muncul di layar.',s1q:'**Cek Pemahaman:** "Tunjuk gambar yang benar dan sebutkan jumlahnya!"',s1r:["Menunjuk dengan benar","Menghitung dengan benar"],s2:'Mendengarkan cerita guru/teman tentang "'+data.tp+'" dan tanya jawab. (Auditori)',s2t:"Lisan",s2q:'**Pertanyaan:** "Apa yang terjadi dalam cerita tadi terkait '+data.tp+'?"',s3:'Menyusun puzzle/balok atau menempel gambar terkait "'+data.tp+'". (Kinestetik)',s3q:'**Hasil Karya:** "Susunan puzzle/gambar sesuai contoh."'};
+            }else if(sdSmp){
+                cl={s1:'Melakukan simulasi virtual atau riset data digital tentang "'+data.tp+'" di Laptop/PC.',s1n:'Mencatat data variabel dari simulasi.',s1q:'**LKPD Digital:** "Apa hubungan antara variabel X dan Y pada simulasi '+data.tp+'?"',s1r:["Data akurat","Kesimpulan logis"],s2:'Diskusi kelompok membedah studi kasus nyata tentang "'+data.tp+'".',s2t:"Presentasi",s2q:'**Diskusi:** "Apa solusi terbaik untuk masalah '+data.tp+' ini?"',s3:'Melakukan eksperimen/pembuatan model alat peraga "'+data.tp+'".',s3q:'**Uji Fungsi:** "Apakah model '+data.tp+' berfungsi sesuai konsep?"'};
+            }else{
+                cl={s1:'Analisis grafik/data kompleks digital tentang "'+data.tp+'" di Laptop/PC.',s1n:'Interpretasi tren data statistik.',s1q:'**Analisis:** "Prediksi tren masa depan berdasarkan data '+data.tp+'."',s1r:["Analisis tajam","Berbasis data"],s2:'Debat atau Bedah Jurnal Ilmiah tentang isu "'+data.tp+'".',s2t:"Argumen",s2q:'**Kritis:** "Apa kelemahan argumen dalam jurnal '+data.tp+'?"',s3:'Proyek Inovasi/Prototipe solusi untuk "'+data.tp+'".',s3q:'**Pitching:** "Jelaskan nilai jual solusi '+data.tp+' kalian."'};
+            }
+            var pidAct=pid?(sd?'Bermain game edukasi di Papan Interaktif Digital (PID) tentang "'+data.tp+'". Siswa secara bergantian menyentuh layar 75 inch untuk menjawab kuis interaktif.':'Mengerjakan simulasi interaktif dan kuis kolaboratif di PID tentang "'+data.tp+'". Menggunakan ekstensi APK edukasi Android untuk eksplorasi konsep.'):null;
+            if(!pidAct&&sdSmp)pidAct='Mengerjakan simulasi interaktif di PID tentang "'+data.tp+'". Menggunakan APK edukasi untuk eksplorasi konsep.';
+            if(!pidAct)pidAct='Presentasi hasil diskusi di layar PID 75 inch tentang "'+data.tp+'". Siswa berinteraksi dengan konten digital dan analisis real-time.';
+
+            var stations=[
+                {id:1,name:"Stasiun 1: Zona Visual & Digital",style:"Visual & Tekno",icon:html`<${Monitor} className="w-5 h-5 text-blue-600" />`,shortName:"Visual",media:"Laptop / PC",activity:['**Aktivitas:** '+cl.s1,'**Numerasi:** '+cl.s1n,'**Catatan:** Stasiun ini berdiri sendiri.'],assessment:"Output Digital",assessmentDetail:{type:"Observasi Kinerja",question:cl.s1q,rubric:cl.s1r}},
+                {id:2,name:"Stasiun 2: Zona Diskusi & Verbal",style:"Auditori & Sosial",icon:html`<${UsersIcon} className="w-5 h-5 text-green-600" />`,shortName:"Diskusi",media:"Lembar Kasus / Teks Bacaan",activity:['**Aktivitas:** '+cl.s2,'**Literasi:** Membaca/Mendengar bahan diskusi dengan seksama.','**Catatan:** Fokus pada pertukaran ide.'],assessment:cl.s2t,assessmentDetail:{type:"Penilaian Lisan",question:cl.s2q,rubric:["Partisipasi Aktif","Gagasan Relevan"]}},
+                {id:3,name:"Stasiun 3: Zona Kinestetik & Praktik",style:"Kinestetik & Fisik",icon:html`<${PenTool} className="w-5 h-5 text-orange-600" />`,shortName:"Praktik",media:"Alat Peraga / Bahan Praktik",activity:['**Aktivitas:** '+cl.s3,'**SOP:** Ikuti langkah kerja yang tersedia di meja.','**Catatan:** Bahan tersedia lengkap di meja.'],assessment:"Produk Fisik",assessmentDetail:{type:"Penilaian Produk",question:cl.s3q,rubric:["Kesesuaian Prosedur","Kerapihan/Fungsi"]}}
+            ];
+            if(pid){
+                stations.push({id:4,name:"Stasiun 4: Zona PID Interaktif",style:"Interaktif & Kolaboratif",icon:html`<${TVIcon} className="w-5 h-5 text-cyan-600" />`,shortName:"PID",media:"Papan Interaktif Digital (PID) 75 inch + APK Edukasi",activity:['**Aktivitas:** '+pidAct,'**Fasilitas:** TV layar sentuh 75 inch berbasis Android, mendukung APK edukasi dan permainan interaktif.','**Catatan:** Siswa berinteraksi langsung dengan layar sentuh secara bergiliran.'],assessment:"Partisipasi Interaktif",assessmentDetail:{type:"Observasi",question:'**Cek Aktivitas:** "Sebutkan satu hal baru yang kamu pelajari dari PID tentang '+data.tp+'!"',rubric:["Keaktifan menyentuh layar","Jawaban sesuai konten"]}});
+            }
+            return{config:config,stations:stations,tips:["Rotasi dilakukan serentak.","Setiap stasiun berdiri sendiri, tidak ada urutan wajib.","Guru memfasilitasi stasiun yang paling butuh bantuan.","Pastikan set duplikasi stasiun memiliki alat yang sama."]};
+        };
+
+        var generateWithAI=async function(bc,data,pid){
+            var st4=pid?',{ "id":4,"name":"Stasiun 4: Zona PID Interaktif","style":"Interaktif & Kolaboratif","iconName":"TV","shortName":"PID","activity":["Bermain game edukasi / simulasi di Papan Interaktif Digital (PID) 75 inch berbasis Android tentang '+data.tp+'","Siswa berinteraksi langsung dengan layar sentuh secara bergiliran"],"media":"PID 75 inch + APK Edukasi","assessment":"Partisipasi","assessmentDetail":{"type":"Observasi","question":"Apa yang kamu pelajari dari PID?","rubric":["Keaktifan","Pemahaman"]}}':'';
+            var prompt='Buat Station Rotation untuk "'+data.tp+'" ('+data.kelas+', '+data.fase+'). PRINSIP: PARALEL, BUKAN LEVELING, DIFERENSIASI. Durasi per pos: '+bc.stationDuration+' menit. Stasiun 1 pakai Laptop/PC (bukan papan interaktif).'+(pid?' Stasiun 4 khusus PID (TV 75 inch Android, APK edukasi, layar sentuh).':'')+' Output HANYA JSON: {"stations":[{"id":1,"name":"Stasiun 1: Zona Visual","style":"Visual & Tekno","iconName":"Monitor","shortName":"Visual","activity":["..."],"media":"Laptop / PC","assessment":"...","assessmentDetail":{"type":"...","question":"...","rubric":["..."]}},{"id":2,"name":"Stasiun 2: Zona Diskusi","style":"Auditori","iconName":"Users","shortName":"Diskusi","activity":["..."],"media":"...","assessment":"...","assessmentDetail":{"type":"...","question":"...","rubric":["..."]}},{"id":3,"name":"Stasiun 3: Zona Praktik","style":"Kinestetik","iconName":"PenTool","shortName":"Praktik","activity":["..."],"media":"...","assessment":"...","assessmentDetail":{"type":"...","question":"...","rubric":["..."]}}'+st4+'],"tips":["Tip 1","Tip 2"]}';
+            var txt=await callGemini(prompt);var clean=txt.replace(/```json|```/g,'').trim();return JSON.parse(clean);
+        };
+
+        var generateIceBreaker=async function(){
+            if(!formData.tp)return;setLoadingIceBreaker(true);
+            try{if(!userApiKey)throw new Error("No Key");var r=await callGemini('Berikan 1 ide Ice Breaking 3-5 menit untuk: "'+formData.tp+'" ('+formData.fase+'). Bahasa Indonesia. Gunakan ** untuk menebalkan. JANGAN LaTeX.');setIceBreaker(r);}catch(e){setIceBreaker("Mode Offline: Lakukan 'Tebak Gambar' atau 'Senam Otak' sederhana.");}finally{setLoadingIceBreaker(false);}
+        };
+
+        var generatePlan=async function(){
+            if(!formData.kelas||!formData.tp||!formData.durasi||!formData.jumlahSiswa){alert("Mohon lengkapi semua data input.");return;}
+            var totalDur=parseInt(formData.durasi),totalStu=parseInt(formData.jumlahSiswa);
+            var numSt=usePID?4:3;
+            var groupInfo=calcGroups(totalStu,numSt);
+            var numG=groupInfo.numGroups;
+            var transTime=5,totalTrans=(numSt-1)*transTime,learnTime=totalDur-10-totalTrans;
+            var stDur=Math.floor(learnTime/numSt);
+            if(stDur<5){var minDur=10+numSt*5+(numSt-1)*5;alert("Durasi "+totalDur+" menit terlalu pendek untuk "+numSt+" stasiun. Minimal "+minDur+" menit.");return;}
+            var bc={totalStations:numSt,numGroups:numG,studentsPerGroup:groupInfo.perGroup,groupDist:groupInfo.dist,stationDuration:stDur,transitionTime:transTime,openingClosing:10,usePID:usePID};
+            var fallback=createLocalPlan(formData,bc,usePID);
+            setLoading(true);setAiError(false);setLoadingText(userApiKey?"Menghubungkan ke AI...":"Menyiapkan Mode Offline...");
+            try{
+                if(!userApiKey)throw new Error("No API Key");
+                var ai=await generateWithAI(bc,formData,usePID);
+                if(ai&&ai.stations){setPlan({config:bc,stations:ai.stations.map(function(s){return Object.assign({},s,{icon:getIconByName(s.iconName)});}),tips:ai.tips});}else throw new Error("Invalid");
+            }catch(e){setAiError(true);setPlan(fallback);}
+            finally{setLoading(false);setStep(2);}
+        };
+
+        var renderBold=function(text,cls){
+            if(!text)return null;var clean=text.replace(/\$\\rightarrow\$/g,"\u2192").replace(/\\rightarrow/g,"\u2192").replace(/-->/g,"\u2192").replace(/->/g,"\u2192");
+            var c=cls||"text-indigo-700 font-semibold";return clean.split("**").map(function(p,i){return i%2===1?html`<strong key=${i} className=${c}>${p}</strong>`:p;});
+        };
+
+        /* ========== RENDER ========== */
+        return html`
+        <div className="min-h-screen p-4 md:p-8 flex flex-col">
+            <div className="max-w-5xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden border border-gray-100 relative w-full flex-grow">
+
+                ${showWelcome&&html`
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in-up">
+                        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full text-center p-8">
+                            <div className="mb-6 flex justify-center"><div className="bg-indigo-100 p-4 rounded-full"><${LayoutDashboard} className="w-12 h-12 text-indigo-600" /></div></div>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Station Rotation Planner</h2>
+                            <p className="text-gray-600 mb-8 leading-relaxed text-sm">Alat bantu guru merancang pembelajaran station rotation dengan diferensiasi proses. Maksimal 4 stasiun, kelompok 5-7 siswa.</p>
+                            <button onClick=${function(){setShowWelcome(false)}} className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-all transform hover:scale-105 shadow-lg">Mulai Merancang</button>
+                            <div className="mt-6 text-xs text-gray-400">Copyright@2025 | <a href="https://agungjnugraha.github.io/portofolio" target="_blank" className="hover:text-indigo-500 underline font-medium">AJ Nugraha</a></div>
+                        </div>
+                    </div>`}
+
+                <header className="bg-indigo-700 text-white p-6 relative overflow-hidden no-print">
+                    <div className="flex justify-between items-start relative z-10">
+                        <div className="flex items-center gap-3">
+                            <${LayoutDashboard} className="w-8 h-8" />
+                            <div>
+                                <h1 className="text-2xl font-bold">Station Rotation Planner</h1>
+                                <span className=${'text-xs px-2 py-0.5 rounded-full inline-flex items-center gap-1 mt-1 '+(userApiKey?'bg-green-500 text-white':'bg-gray-500 text-gray-200')}>
+                                    ${userApiKey?html`<${Sparkles} className="w-3 h-3" />`:html`<${Clock} className="w-3 h-3" />`}
+                                    ${userApiKey?"AI Aktif":"Offline"}
+                                </span>
+                            </div>
+                        </div>
+                        <button onClick=${function(){setShowSettings(!showSettings)}} className="bg-indigo-800 hover:bg-indigo-600 text-white p-2 rounded-full transition shadow-lg border border-indigo-500" title="Pengaturan API Key"><${Settings} className="w-5 h-5" /></button>
+                    </div>
+                </header>
+
+                ${showHelp&&html`
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in-up">
+                        <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden">
+                            <div className="bg-indigo-50 p-4 border-b border-indigo-100 flex justify-between items-center">
+                                <h3 className="font-bold text-indigo-900 flex items-center gap-2"><${CircleHelp} className="w-5 h-5 text-indigo-600" /> Cara Mendapatkan API Key</h3>
+                                <button onClick=${function(){setShowHelp(false)}} className="text-gray-400 hover:text-gray-600"><${XIcon} className="w-6 h-6" /></button>
+                            </div>
+                            <div className="p-6 text-sm text-gray-700 space-y-4">
+                                <ol className="list-decimal pl-5 space-y-2">
+                                    <li>Buka <a href="https://aistudio.google.com/app/apikey" target="_blank" className="text-indigo-600 font-semibold hover:underline inline-flex items-center">Google AI Studio <${ExternalLink} className="w-3 h-3 ml-1" /></a></li>
+                                    <li>Masuk akun Google, klik <strong>"Create API key"</strong></li>
+                                    <li>Salin kode (mulai <code>AIza...</code>), tempel di Pengaturan</li>
+                                </ol>
+                                <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200 text-yellow-800 text-xs"><strong>Tips:</strong> Gratis, disimpan di browser Anda.</div>
+                            </div>
+                            <div className="p-4 bg-gray-50 border-t flex justify-end"><button onClick=${function(){setShowHelp(false);setShowSettings(true)}} className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium">Mengerti</button></div>
+                        </div>
+                    </div>`}
+
+                ${showSettings&&html`
+                    <div className="bg-indigo-50 border-b border-indigo-200 p-6 animate-fade-in-up no-print">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="font-bold text-indigo-900 flex items-center gap-2"><${Key} className="w-5 h-5" /> Pengaturan API Key</h3>
+                            <button onClick=${function(){setShowSettings(false)}} className="text-gray-500 hover:text-red-500"><${XIcon} className="w-5 h-5" /></button>
+                        </div>
+                        <div className="space-y-3">
+                            <p className="text-sm text-gray-600">Masukkan <strong>Google Gemini API Key</strong> untuk AI. Kosongkan = <strong>Offline</strong>.</p>
+                            <button onClick=${function(){setShowSettings(false);setShowHelp(true)}} className="w-full bg-blue-100 text-blue-700 py-2 rounded-lg text-sm font-semibold hover:bg-blue-200 flex items-center justify-center gap-2 mb-2 border border-blue-200"><${CircleHelp} className="w-4 h-4" /> Cara Ambil API Key</button>
+                            <input type="password" value=${userApiKey} onInput=${function(e){setUserApiKey(e.target.value)}} placeholder="Tempel API Key (AIza...)" className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm font-mono" />
+                            <div className="flex justify-end mt-2"><button onClick=${function(){setShowSettings(false)}} className="bg-indigo-600 text-white px-6 py-2 rounded-lg text-sm hover:bg-indigo-700 font-medium">Simpan & Tutup</button></div>
+                        </div>
+                    </div>`}
+
+                ${loading&&html`
+                    <div className="p-12 flex flex-col items-center justify-center text-center space-y-4">
+                        <div className="relative"><div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-indigo-600"></div><${Sparkles} className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-indigo-600 w-6 h-6 animate-pulse" /></div>
+                        <h3 className="text-lg font-semibold text-gray-700">${loadingText}</h3>
+                        <p className="text-gray-500">${userApiKey?"AI sedang berpikir...":"Menyiapkan template..."}</p>
+                    </div>`}
+
+                ${!loading&&step===1&&html`
+                    <div className="p-6 md:p-8 space-y-6">
+                        <!-- PID Toggle -->
+                        <div className=${'rounded-xl p-5 border-2 transition-colors '+(usePID?'bg-cyan-50 border-cyan-300':'bg-gray-50 border-gray-200')}>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <${TVIcon} className=${'w-8 h-8 '+(usePID?'text-cyan-600':'text-gray-400')} />
+                                    <div>
+                                        <h3 className="font-bold text-gray-900">Gunakan Papan Interaktif Digital (PID)?</h3>
+                                        <p className="text-xs text-gray-500 mt-0.5">Aktifkan jika tersedia di kelas</p>
+                                    </div>
+                                </div>
+                                <div onClick=${function(){setUsePID(!usePID)}} className=${'relative w-14 h-7 rounded-full cursor-pointer transition-colors duration-200 '+(usePID?'bg-cyan-600':'bg-gray-300')}>
+                                    <div className="absolute top-0.5 w-6 h-6 rounded-full bg-white shadow-md transition-all duration-200" style=${{left:usePID?'30px':'2px'}}></div>
+                                </div>
+                            </div>
+                            ${usePID&&html`
+                                <div className="mt-4 bg-white rounded-lg p-4 border border-cyan-200">
+                                    <div className="flex items-start gap-3">
+                                        <${Lightbulb} className="w-5 h-5 text-cyan-600 mt-0.5 flex-shrink-0" />
+                                        <div className="text-sm text-gray-700">
+                                            <p className="font-semibold text-cyan-900">Papan Interaktif Digital (PID)</p>
+                                            <p className="mt-1 text-xs text-gray-600">TV layar sentuh <strong>75 inch</strong> berbasis <strong>Android</strong>. Mendukung pembelajaran interaktif, permainan edukasi via ekstensi APK, serta membuka ruang partisipasi aktif murid. Jika diaktifkan, Stasiun 4 akan menjadi Zona PID dan Stasiun 1 akan menggunakan Laptop/PC.</p>
+                                        </div>
+                                    </div>
+                                </div>`}
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">Kelas</label>
+                                <input type="text" name="kelas" value=${formData.kelas} onInput=${handleInputChange} placeholder="Contoh: 1B, 7C" className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">Jumlah Siswa</label>
+                                <div className="relative"><${UsersIcon} className="absolute left-3 top-3 text-gray-400 w-5 h-5" /><input type="number" name="jumlahSiswa" value=${formData.jumlahSiswa} onInput=${handleInputChange} placeholder="Total Siswa" className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" /></div>
+                                <p className="text-xs text-gray-500">*Kelompok diatur otomatis (5-7 siswa/kelompok)</p>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">Fase Pembelajaran</label>
+                                <select name="fase" value=${formData.fase} onInput=${handleInputChange} className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                                    ${phases.map(function(ph){return html`<option key=${ph} value=${ph}>${ph}</option>`;})}
+                                </select>
+                            </div>
+                            <div className="space-y-2">
+                                <label className="block text-sm font-medium text-gray-700">Total Durasi (Menit)</label>
+                                <div className="relative"><${Clock} className="absolute left-3 top-3 text-gray-400 w-5 h-5" /><input type="number" name="durasi" value=${formData.durasi} onInput=${handleInputChange} className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" /></div>
+                                <p className="text-xs text-gray-500">*Minimal ${usePID?65:50} menit untuk ${usePID?4:3} stasiun</p>
+                            </div>
+                            <div className="space-y-2 md:col-span-2">
+                                <label className="block text-sm font-medium text-gray-700">Topik / Tujuan Pembelajaran (TP)</label>
+                                <div className="relative"><${MagicIcon} className="absolute left-3 top-3 text-indigo-400 w-5 h-5" /><textarea name="tp" value=${formData.tp} onInput=${handleInputChange} placeholder="Contoh: Fotosintesis pada tumbuhan hijau" rows="3" className="w-full pl-10 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-indigo-50" /></div>
+                                <p className="text-xs text-indigo-600 font-medium">${userApiKey?"*AI Mode: Masukkan topik spesifik.":"*Offline: Template pintar sesuai Fase."}</p>
+                            </div>
+                        </div>
+                        <div className="pt-4 flex justify-end">
+                            <button onClick=${generatePlan} className=${'font-bold py-3 px-8 rounded-lg shadow-lg flex items-center gap-2 transition-all transform hover:scale-105 text-white '+(userApiKey?'bg-indigo-600 hover:bg-indigo-700':'bg-gray-700 hover:bg-gray-800')}>
+                                ${userApiKey?html`<${Sparkles} className="w-5 h-5 text-yellow-300" />`:html`<${Clock} className="w-5 h-5" />`}
+                                ${userApiKey?"Rancang dengan AI":"Rancang (Offline)"}
+                            </button>
+                        </div>
+                    </div>`}
+
+                ${!loading&&step===2&&plan&&html`
+                    <div className="p-6 md:p-8 animate-fade-in-up">
+                        ${(()=>{
+                            var cfg=plan.config,numSt=cfg.totalStations,numG=cfg.numGroups,copies=getCopies(numG,numSt);
+                            var hasDup=copies.some(function(c){return c>1;});
+                            return html`
+                            <!-- Status -->
+                            <div className=${'mb-6 p-3 rounded-lg flex items-center gap-2 text-sm '+(aiError||!userApiKey?'bg-gray-100 text-gray-700 border border-gray-200':'bg-green-50 text-green-800 border border-green-200')}>
+                                ${aiError||!userApiKey?html`<${Clock} className="w-4 h-4" />`:html`<${Sparkles} className="w-4 h-4" />`}
+                                <strong>Status:</strong> ${aiError?"AI Gagal (Template Offline)":(!userApiKey?"Mode Offline":"Mode AI")}
+                                ${cfg.usePID&&html`<span className="ml-2 text-cyan-700 font-medium">| PID Aktif</span>`}
+                            </div>
+
+                            <!-- Actions -->
+                            <div className="flex flex-wrap justify-between items-center mb-6 gap-3 no-print">
+                                <button onClick=${resetForm} className="text-gray-500 hover:text-indigo-600 flex items-center gap-2 font-medium"><${RotateCcw} className="w-4 h-4" /> Buat Baru</button>
+                                <div className="flex gap-2">
+                                    <button onClick=${generateIceBreaker} disabled=${loadingIceBreaker} className="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm shadow-md disabled:opacity-50">
+                                        ${loadingIceBreaker?html`<span className="animate-spin">\u23F3</span>`:html`<${Sparkles} className="w-4 h-4 text-yellow-200" />`}Ice Breaker
+                                    </button>
+                                    <button onClick=${function(){window.print()}} className="bg-gray-800 hover:bg-gray-900 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm shadow-md"><${PrinterIcon} className="w-4 h-4" /> Cetak / PDF</button>
+                                </div>
+                            </div>
+
+                            ${iceBreaker&&html`
+                                <div className="mb-6 bg-pink-50 border border-pink-200 rounded-xl p-4 animate-fade-in-up">
+                                    <h4 className="font-bold text-pink-800 flex items-center gap-2 mb-2"><${Sparkles} className="w-4 h-4" /> Ide Ice Breaking:</h4>
+                                    <p className="text-gray-800 italic text-sm" style=${{whiteSpace:'pre-line'}}>${renderBold(iceBreaker,'font-bold text-pink-900')}</p>
+                                </div>`}
+
+                            <!-- Config -->
+                            <div className="bg-indigo-50 rounded-xl p-5 mb-6 border border-indigo-100">
+                                <h2 className="text-lg font-bold text-indigo-900 mb-4 border-b border-indigo-200 pb-2">Konfigurasi Pembelajaran</h2>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm mb-4">
+                                    <div className="bg-white rounded-lg p-3 text-center shadow-sm"><div className="text-2xl font-bold text-indigo-700">${numSt}</div><div className="text-gray-500 text-xs mt-1">Stasiun</div></div>
+                                    <div className="bg-white rounded-lg p-3 text-center shadow-sm"><div className="text-2xl font-bold text-indigo-700">${numG}</div><div className="text-gray-500 text-xs mt-1">Kelompok</div></div>
+                                    <div className="bg-white rounded-lg p-3 text-center shadow-sm"><div className="text-2xl font-bold text-indigo-700">${cfg.stationDuration}</div><div className="text-gray-500 text-xs mt-1">Menit/Stasiun</div></div>
+                                    <div className="bg-white rounded-lg p-3 text-center shadow-sm"><div className="text-2xl font-bold text-indigo-700">${cfg.transitionTime}</div><div className="text-gray-500 text-xs mt-1">Menit Rotasi</div></div>
+                                </div>
+
+                                <!-- Group Distribution -->
+                                <div className="bg-white rounded-lg p-4 border border-indigo-200">
+                                    <h4 className="font-semibold text-indigo-900 text-sm mb-2 flex items-center gap-2"><${UsersIcon} className="w-4 h-4" /> Distribusi Kelompok (${cfg.studentsPerGroup} siswa/kelompok rata-rata)</h4>
+                                    <div className="flex flex-wrap gap-2">
+                                        ${cfg.groupDist.map(function(n,i){
+                                            return html`<span key=${i} className="px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-semibold">Kel. ${i+1}: ${n} anak</span>`;
+                                        })}
+                                    </div>
+                                </div>
+
+                                ${hasDup&&html`
+                                    <div className="mt-3 bg-amber-50 rounded-lg p-4 border border-amber-200">
+                                        <h4 className="font-semibold text-amber-800 text-sm mb-2 flex items-center gap-2"><${CopyIcon} className="w-4 h-4" /> Kebutuhan Duplikasi Stasiun</h4>
+                                        <p className="text-xs text-amber-700 mb-2">Karena jumlah kelompok (${numG}) melebihi jumlah stasiun (${numSt}), beberapa stasiun perlu disiapkan duplikatnya:</p>
+                                        <div className="flex flex-wrap gap-2">
+                                            ${copies.map(function(c,i){return c>1?html`<span key=${i} className="px-3 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-semibold border border-amber-300">${plan.stations[i].shortName}: ${c} set</span>`:null;})}
+                                        </div>
+                                    </div>`}
+                            </div>
+
+                            <!-- Stations -->
+                            <div className="space-y-6 mb-8">
+                                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2"><${ClipboardList} className="w-6 h-6 text-indigo-600" /> Detail Stasiun</h2>
+                                ${plan.stations.map(function(st,sIdx){
+                                    return html`
+                                    <div key=${st.id} className=${'rounded-xl border-l-4 p-5 shadow-md page-break-inside-avoid '+(sColors[sIdx]||'border-l-gray-400')}>
+                                        <div className="flex items-center gap-3 mb-4">
+                                            <div className="flex-shrink-0">${st.icon}</div>
+                                            <div className="flex-grow">
+                                                <h3 className="text-lg font-bold text-gray-900">${st.name}</h3>
+                                                <span className=${'text-xs px-2 py-0.5 rounded-full font-medium '+(sBadges[sIdx]||'bg-gray-100 text-gray-800')}>${st.style}</span>
+                                            </div>
+                                        </div>
+                                        <div className="mb-4">
+                                            <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1"><${Lightbulb} className="w-4 h-4 text-yellow-500" /> Aktivitas:</h4>
+                                            <ul className="space-y-1 pl-2">${st.activity.map(function(a,aI){return html`<li key=${aI} className="text-sm text-gray-700 flex items-start gap-2"><${ArrowRight} className="w-4 h-4 text-indigo-400 mt-0.5 flex-shrink-0" /><span>${renderBold(a)}</span></li>`;})}</ul>
+                                        </div>
+                                        <div className="mb-4 flex items-center gap-2 text-sm"><${Monitor} className="w-4 h-4 text-gray-400" /><span className="text-gray-500">Media:</span><span className="font-medium text-gray-800">${st.media}</span></div>
+                                        <div className="bg-white rounded-lg p-4 border border-gray-200">
+                                            <h4 className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-1"><${ClipboardList} className="w-4 h-4 text-indigo-500" /> Penilaian: ${st.assessment}</h4>
+                                            <div className="space-y-2 text-sm">
+                                                <div className="flex items-start gap-2"><span className="text-gray-400 font-medium min-w-[60px]">Tipe:</span><span>${st.assessmentDetail.type}</span></div>
+                                                <div className="flex items-start gap-2"><span className="text-gray-400 font-medium min-w-[60px]">Soal:</span><span>${renderBold(st.assessmentDetail.question)}</span></div>
+                                                ${st.assessmentDetail.rubric&&st.assessmentDetail.rubric.length>0&&html`
+                                                    <div className="flex items-start gap-2"><span className="text-gray-400 font-medium min-w-[60px]">Rubrik:</span><ul className="list-disc list-inside text-gray-600">${st.assessmentDetail.rubric.map(function(r,rI){return html`<li key=${rI}>${r}</li>`;})}</ul></div>`}
+                                            </div>
+                                        </div>
+                                    </div>`;
+                                })}
+                            </div>
+
+                            <!-- Rotation Schedule -->
+                            <div className="bg-gray-50 rounded-xl p-5 mb-8 border border-gray-200 page-break-inside-avoid">
+                                <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2 mb-4"><${RotateCcw} className="w-5 h-5 text-indigo-600" /> Jadwal Rotasi Kelompok</h2>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-sm border-collapse">
+                                        <thead>
+                                            <tr className="bg-indigo-100">
+                                                <th className="px-3 py-2 text-left text-xs font-bold text-indigo-800 rounded-tl-lg">Kelompok</th>
+                                                ${plan.stations.map(function(st,rI){return html`<th key=${rI} className="px-3 py-2 text-center text-xs font-bold text-indigo-800">${'Ronde '+(rI+1)}</th>`;})}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${cfg.groupDist.map(function(sz,gIdx){
+                                                var isDup=gIdx>=numSt;
+                                                return html`
+                                                <tr key=${gIdx} className=${isDup?'bg-amber-50/50':'bg-white'}>
+                                                    <td className="px-3 py-2 font-semibold text-gray-800 whitespace-nowrap border-b border-gray-200">
+                                                        Kel. ${gIdx+1}
+                                                        <span className="text-xs font-normal text-gray-500 ml-1">(${sz})</span>
+                                                        ${isDup&&html`<span className="ml-1 text-xs text-amber-600 font-medium">*</span>`}
+                                                    </td>
+                                                    ${plan.stations.map(function(st,rI){
+                                                        var sIdx=(gIdx+rI)%numSt;
+                                                        return html`<td key=${rI} className="px-3 py-2 text-center border-b border-gray-200">
+                                                            <span className=${'text-xs font-medium px-2 py-1 rounded-full '+(sBadges[sIdx]||'bg-gray-100 text-gray-800')}>${st.shortName}</span>
+                                                        </td>`;
+                                                    })}
+                                                </tr>`;
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                ${hasDup&&html`<p className="text-xs text-amber-700 mt-3 flex items-center gap-1"><span className="font-bold">*</span> Kelompok di stasiun duplikat (perlu set alat tambahan)</p>`}
+                            </div>
+
+                            <!-- Tips -->
+                            ${plan.tips&&plan.tips.length>0&&html`
+                                <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-5 mb-8 page-break-inside-avoid">
+                                    <h4 className="font-bold text-yellow-800 flex items-center gap-2 mb-3"><${AlertTriangle} className="w-5 h-5" /> Tips Manajemen Kelas:</h4>
+                                    <ul className="space-y-2">${plan.tips.map(function(t,tI){return html`<li key=${tI} className="text-sm text-yellow-900 flex items-start gap-2"><${CheckCircle} className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" /><span>${t}</span></li>`;})}</ul>
+                                </div>`}
+
+                            <div className="text-center text-xs text-gray-400 pt-4 border-t border-gray-100 no-print">Copyright@2025 | <a href="https://agungjnugraha.github.io/portofolio" target="_blank" className="hover:text-indigo-500 underline font-medium">AJ Nugraha</a></div>
+                        `;})()}
+                    </div>`}
+
+            </div>
+            <footer className="text-center text-xs text-gray-400 mt-4 pb-4 no-print">Copyright@2025 | <a href="https://agungjnugraha.github.io/portofolio" target="_blank" className="hover:text-indigo-500 underline font-medium">AJ Nugraha</a></footer>
+        </div>`;
+    }
+
+    ReactDOM.render(html`<${ErrorBoundary}><${App} /></${ErrorBoundary}>`,document.getElementById('root'));
+    }</script>
+</body>
+</html>
